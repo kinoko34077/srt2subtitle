@@ -115,3 +115,17 @@ for (const fixture of parity.srtCases) {
     assert.equal(buildSrt(fixture.segments), fixture.expected);
   });
 }
+
+const selectionFixtures = JSON.parse(readFileSync(new URL("../../tests/fixtures/exo-template-selection.json", import.meta.url), "utf8"));
+for (const fixture of selectionFixtures) {
+  test("EXO template selection: " + fixture.name, () => {
+    const parse = () => parseExoTemplate(fixture.content, "a", "fixture.exo", "utf-8");
+    if (fixture.expected.error) {
+      assert.throws(parse, (err) => err.message.startsWith(fixture.expected.error + ":"));
+    } else {
+      assert.deepEqual(parse(), {
+        speaker_id: "a", template_source: "fixture.exo", file_encoding: "utf-8", ...fixture.expected,
+      });
+    }
+  });
+}

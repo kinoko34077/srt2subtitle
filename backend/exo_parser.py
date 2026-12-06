@@ -42,27 +42,29 @@ def parse_exo_template(content: str, speaker_id: str, source_name: str, file_enc
     if exedit is None:
         raise ExoTemplateError("ERR-EXO-TEMPLATE-001", "\u0045\u0058\u004F \u306B [exedit] \u30BB\u30AF\u30B7\u30E7\u30F3\u304C\u3042\u308A\u307E\u305B\u3093\u3002")
 
-    candidates: list[tuple[ExoSection, list[ExoSection], str, str]] = []
+    candidates: list[tuple[ExoSection, str, str]] = []
     for section in sections:
         if not section.name.endswith(".0]"):
             continue
-        if section.get("text") is None:
+        original_value = section.get("text")
+        if original_value is None:
             continue
-        decoded_text, encoding = decode_text_value(section.get("text", ""))
-        parent_name = section.name.split(".")[0] + "]"
-        sibling_sections = [item for item in sections if item.name == parent_name or item.name.startswith(parent_name[:-1] + ".")]
-        candidates.append((section, sibling_sections, decoded_text, encoding))
+        decoded_text, encoding = decode_text_value(original_value)
+        candidates.append((section, decoded_text, encoding))
 
     if not candidates:
         raise ExoTemplateError("ERR-EXO-TEMPLATE-001", "\u30C6\u30AD\u30B9\u30C8\u30AA\u30D6\u30B8\u30A7\u30AF\u30C8\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002")
 
-    exact = next((candidate for candidate in candidates if candidate[2] == "\u5B57\u5E55\u30C6\u30B9\u30C8"), None)
-    if exact is not None:
-        text_section, object_sections, placeholder_text, encoding = exact
-    elif len(candidates) == 1:
-        text_section, object_sections, placeholder_text, encoding = candidates[0]
-    else:
-        text_section, object_sections, placeholder_text, encoding = candidates[0]
+    text_section, placeholder_text, encoding = next(
+        (candidate for candidate in candidates if candidate[1] == "\u5B57\u5E55\u30C6\u30B9\u30C8"),
+        candidates[0],
+    )
+    # Only the selected candidate needs its parent and sibling sections.
+    parent_name = text_section.name.split(".")[0] + "]"
+    object_sections = [
+        item for item in sections
+        if item.name == parent_name or item.name.startswith(parent_name[:-1] + ".")
+    ]
 
     parent_section = next((section for section in object_sections if "." not in section.name.strip("[]")), None)
     if parent_section is None:

@@ -19,30 +19,32 @@ export function parseExoTemplate(content: string, speakerId: string, sourceName:
     throw new Error("ERR-EXO-TEMPLATE-001: EXO に [exedit] セクションがありません。");
   }
 
-  const candidates: Array<{ textSection: ExoSection; objectSections: ExoSection[]; decodedText: string; encoding: string }> = [];
+  const candidates: Array<{ textSection: ExoSection; decodedText: string; encoding: string }> = [];
   for (const section of sections) {
     if (!section.name.endsWith(".0]")) continue;
-    if (!section.items.some(([key]) => key === "text")) continue;
-    const originalValue = getValue(section, "text", "");
-    const [decodedText, encoding] = decodeTextValue(originalValue);
-    const parentName = `${section.name.split(".")[0]}]`;
-    const siblings = sections.filter((item) => item.name === parentName || item.name.startsWith(`${parentName.slice(0, -1)}.`));
-    candidates.push({ textSection: section, objectSections: siblings, decodedText, encoding });
+    const textItem = section.items.find(([key]) => key === "text");
+    if (!textItem) continue;
+    const [decodedText, encoding] = decodeTextValue(textItem[1]);
+    candidates.push({ textSection: section, decodedText, encoding });
   }
 
   if (candidates.length === 0) {
     throw new Error("ERR-EXO-TEMPLATE-001: テキストオブジェクトが見つかりません。");
   }
   const exact = candidates.find((candidate) => candidate.decodedText === "字幕テスト");
-  const selected = exact ?? (candidates.length === 1 ? candidates[0] : candidates[0]);
-  const parentSection = selected.objectSections.find((section) => !section.name.slice(1, -1).includes("."));
+  const selected = exact ?? candidates[0];
+  // Only the selected candidate needs its parent and sibling sections.
+  const parentName = `${selected.textSection.name.split(".")[0]}]`;
+  const parentPrefix = `${parentName.slice(0, -1)}.`;
+  const objectSections = sections.filter((item) => item.name === parentName || item.name.startsWith(parentPrefix));
+  const parentSection = objectSections.find((section) => !section.name.slice(1, -1).includes("."));
   if (!parentSection) {
     throw new Error("ERR-EXO-TEMPLATE-001: 親オブジェクトが見つかりません。");
   }
   return {
     speaker_id: speakerId,
     template_source: sourceName,
-    object_sections: selected.objectSections,
+    object_sections: objectSections,
     text_section_key: selected.textSection.name,
     placeholder_text: selected.decodedText,
     text_encoding: selected.encoding,

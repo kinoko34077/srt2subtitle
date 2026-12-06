@@ -8,6 +8,7 @@ on:
       - "backend/exo_parser.py"
       - "tests/test_exo_rounding.py"
       - "tests/fixtures/exo-rounding.json"
+      - "tests/fixtures/exo-template-selection.json"
       - ".github/workflows/cloudflare-check.yml"
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
       - "backend/exo_parser.py"
       - "tests/test_exo_rounding.py"
       - "tests/fixtures/exo-rounding.json"
+      - "tests/fixtures/exo-template-selection.json"
       - ".github/workflows/cloudflare-check.yml"
 
 permissions:
